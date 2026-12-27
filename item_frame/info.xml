@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<CreateItemInfo xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <itemName>額縁（横）</itemName>
+  <iconTextureName>icon_frame_wall.png</iconTextureName>
+  <sprite>
+    <SpriteInfo>
+      <pos><x>0</x><y>1.3</y><z>0</z></pos>
+      <rot><x>0.258819073</x><y>-0</y><z>-0</z><w>0.9659258</w>
+        <eulerAngles><x>30.0000038</x><y>-0</y><z>-0</z></eulerAngles></rot>
+      <scale><x>0.18</x><y>0.18</y><z>0.18</z></scale>
+    </SpriteInfo>
+  </sprite>
+  <spriteTextureName>
+    <string>frame_wall.png</string>
+  </spriteTextureName>
+  <coll>
+    <CollInfo>
+      <pos><x>0</x><y>1.3</y><z>0</z></pos>
+      <rot><x>0</x><y>0</y><z>0</z></rot>
+      <size><x>1.8</x><y>1.4</y><z>0.2</z></size>
+      <isTrigger>0</isTrigger>
+      <layerID>12</layerID>
+    </CollInfo>
+  </coll>
+</CreateItemInfo>
