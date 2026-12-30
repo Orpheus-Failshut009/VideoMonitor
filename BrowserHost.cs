@@ -109,6 +109,14 @@ namespace VideoMonitor
             Instance.SendRaw("{\"cmd\":\"" + cmd + "\",\"id\":" + id + "}");
         }
 
+        /// <summary>再生位置（秒）へ飛ぶ</summary>
+        internal static void Seek(int id, float sec)
+        {
+            if (Instance == null || State != HostState.Connected) return;
+            Instance.SendRaw("{\"cmd\":\"seek\",\"id\":" + id + ",\"t\":"
+                + sec.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "}");
+        }
+
         internal static void Volume(int id, float v)
         {
             if (Instance == null || State != HostState.Connected) return;

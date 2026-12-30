@@ -188,7 +188,7 @@ namespace VideoMonitor
             float scale = Mathf.Max(0.6f, Screen.height / 1080f) * Mathf.Clamp(Plugin.PickerScale.Value, 0.5f, 3f);
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
-            float w = 460f, h = 620f;
+            float w = 460f, h = 660f;   // シークバーのぶん高くした（v0.20.0 は 620）
             float sw = Screen.width / scale, sh = Screen.height / scale;
             GUI.depth = -1000;
             GUI.Box(new Rect(0, 0, sw, sh), GUIContent.none);
@@ -203,6 +203,8 @@ namespace VideoMonitor
             string state = p.IsPlaying ? L.T("再生中", "Playing") : (string.IsNullOrEmpty(now) ? L.T("停止中", "Stopped") : L.T("一時停止中", "Paused"));
             GUILayout.Label(string.IsNullOrEmpty(now) ? L.T("（曲が選ばれていません）", "(no song selected)") : "♪ " + now, titleStyle);
             GUILayout.Label(state + (p.InPlaylist ? L.T($"　プレイリスト: {p.PlaylistName}", $"  Playlist: {p.PlaylistName}") : ""), labelStyle);
+            // シークバー（ドラッグして離したところへ飛ぶ）
+            SeekBar.DrawIMGUI(p, labelStyle);
             GUILayout.Space(8);
 
             Action act = null;

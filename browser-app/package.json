@@ -1,0 +1,7 @@
+{
+  "name": "videomonitor-browser",
+  "version": "0.12.0",
+  "description": "Offscreen browser helper for the Mad Island Video Monitor mod",
+  "main": "main.js",
+  "private": true
+}

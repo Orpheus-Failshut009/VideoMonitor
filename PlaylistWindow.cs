@@ -207,7 +207,7 @@ namespace VideoMonitor
             if (list == null || list.Items.Count == 0) { Plugin.Message(L.T("プレイリストに曲がありません", "The playlist has no songs")); return; }
             var t = target;
             string n = list.Name;
-            Hide();
+            // 曲・動画を選んでも画面は閉じない（続けて選び直したり、シークしたりできるように）
             if (t != null) t.PlayPlaylist(n, index);
         }
 
@@ -236,7 +236,7 @@ namespace VideoMonitor
             float scale = Mathf.Max(0.6f, Screen.height / 1080f) * Mathf.Clamp(Plugin.PickerScale.Value, 0.5f, 3f);
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
-            float w = 1000f, h = 700f;
+            float w = 1000f, h = 740f;   // シークバーのぶん高くした（v0.20.0 は 700）
             float sw = Screen.width / scale, sh = Screen.height / scale;
             GUI.depth = -1000;
             GUI.Box(new Rect(0, 0, sw, sh), GUIContent.none);
@@ -362,6 +362,19 @@ namespace VideoMonitor
             GUILayout.EndHorizontal();
 
             GUILayout.Space(6);
+            // シークバー（今その機器で流れているもの。ドラッグして離したところへ飛ぶ）
+            if (target != null)
+            {
+                GUILayout.BeginHorizontal();
+                var tg = target;
+                if (GUILayout.Button(tg.IsPlaying ? L.T("一時停止", "Pause") : L.T("再生", "Play"), smallStyle, GUILayout.Height(34), GUILayout.Width(110)))
+                    pending.Enqueue(() => tg.TogglePause());
+                if (GUILayout.Button(L.T("停止", "Stop"), smallStyle, GUILayout.Height(34), GUILayout.Width(90)))
+                    pending.Enqueue(() => tg.StopVideo());
+                GUILayout.Space(8);
+                SeekBar.DrawIMGUI(tg, labelStyle);
+                GUILayout.EndHorizontal();
+            }
             GUILayout.BeginHorizontal();
             GUI.enabled = list != null && list.Items.Count > 0 && target != null;
             if (GUILayout.Button(L.T("このプレイリストを再生", "Play this playlist"), smallStyle, GUILayout.Height(38), GUILayout.Width(240)))

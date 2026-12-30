@@ -50,6 +50,20 @@ namespace VideoMonitor
         internal override string BusyText => job != null ? L.T($"変換中です {job.Percent}%", $"Converting {job.Percent}%") : null;
         internal override string Title => Path.GetFileNameWithoutExtension(source);
 
+        // シークバー：AudioClip は AudioSource.time、mp4 などは VideoPlayer.time で位置を読み書きする
+        internal override float Position =>
+            vp != null ? (vp.isPrepared ? (float)vp.time : 0f) : (src != null && src.clip != null ? src.time : 0f);
+        internal override float Duration =>
+            vp != null ? (vp.isPrepared ? (float)vp.length : 0f) : (clip != null ? clip.length : 0f);
+        internal override bool CanSeek => job == null && Duration > 0.5f && (vp == null || vp.canSetTime);
+        internal override void Seek(float sec)
+        {
+            if (!CanSeek) return;
+            sec = Mathf.Clamp(sec, 0f, Duration - 0.2f);
+            if (vp != null) vp.time = sec;
+            else if (src != null && src.clip != null) src.time = sec;
+        }
+
         internal override void Start()
         {
             host = new GameObject("VideoMonitorAudio");

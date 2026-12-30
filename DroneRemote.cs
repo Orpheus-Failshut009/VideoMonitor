@@ -142,7 +142,7 @@ namespace VideoMonitor
             }
             else
             {
-                float w = 520f, h = 640f;
+                float w = 520f, h = 680f;   // シークバーのぶん高くした（v0.20.0 は 640）
                 GUI.depth = -1000;
                 // ドローンの映像が見えるよう、画面の右側に出す
                 GUILayout.Window(913705, new Rect(sw - w - 24f, (sh - h) / 2f, w, h), DrawWindow, L.T("Video Monitor リモコン", "Video Monitor remote"));
@@ -198,6 +198,8 @@ namespace VideoMonitor
                 GUILayout.Label(string.IsNullOrEmpty(now) ? L.T("（何も選ばれていません）", "(nothing selected)") : (p.IsMusic ? "♪ " : "") + now, labelStyle);
                 string state = p.IsPlaying ? L.T("再生中", "Playing") : (string.IsNullOrEmpty(now) ? L.T("停止中", "Stopped") : L.T("一時停止中", "Paused"));
                 GUILayout.Label(state + (p.InPlaylist ? L.T($"　プレイリスト: {p.PlaylistName}", $"  Playlist: {p.PlaylistName}") : ""), labelStyle);
+                // シークバー（ドラッグして離したところへ飛ぶ）
+                SeekBar.DrawIMGUI(p, labelStyle);
                 GUILayout.Space(6);
                 if (GUILayout.Button(p.IsMusic ? L.T("曲を選ぶ", "Choose song") : L.T("ファイルを選ぶ", "Choose file"), btnStyle, GUILayout.Height(40)))
                     act = () => { Hide(); FilePicker.Open(p); };

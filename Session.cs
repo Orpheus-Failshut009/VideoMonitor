@@ -32,6 +32,18 @@ namespace VideoMonitor
         internal virtual bool CommentsOn => false;
         internal virtual string Title => null;
 
+        // ---- シークバー用 ----
+        /// <summary>今の再生位置（秒）</summary>
+        internal virtual float Position => 0f;
+        /// <summary>全体の長さ（秒）。分からない・生放送なら 0</summary>
+        internal virtual float Duration => 0f;
+        /// <summary>今シークできるか（読み込み中・変換中・広告中などは false）</summary>
+        internal virtual bool CanSeek => false;
+        /// <summary>生放送など、長さが無いもの</summary>
+        internal virtual bool IsLive => false;
+        /// <summary>指定の位置（秒）へ飛ぶ</summary>
+        internal virtual void Seek(float sec) { }
+
         // 音楽機器（プレイリスト）用：最後まで再生した / 再生できなかった
         internal bool Ended;
         internal bool Failed;
@@ -141,6 +153,16 @@ namespace VideoMonitor
         internal override bool HasFrame => prepared && player != null && !string.IsNullOrEmpty(player.url);
         internal override bool IsPlaying => player != null && player.isPlaying;
         internal override string BusyText => job != null ? L.T($"変換中です {job.Percent}%", $"Converting {job.Percent}%") : null;
+
+        // シークバー：Unity の VideoPlayer は再生位置（time）を読み書きできる
+        internal override float Position => prepared && player != null ? (float)player.time : 0f;
+        internal override float Duration => prepared && player != null ? (float)player.length : 0f;
+        internal override bool CanSeek => prepared && job == null && player != null && player.canSetTime && player.length > 0.5;
+        internal override void Seek(float sec)
+        {
+            if (!CanSeek) return;
+            player.time = Mathf.Clamp(sec, 0f, (float)player.length - 0.2f);
+        }
 
         internal override void Start()
         {
@@ -319,6 +341,9 @@ namespace VideoMonitor
         private bool comments;
         private float sentVolume = -1f;
         private float volTimer;
+        // シークバー用：ブラウザから届いた再生位置・長さ（秒）と、届いた時刻
+        private float posT, posD, posAt;
+        private bool ad;
 
         internal BrowserSession(string key, string url, bool nico, bool youtube, bool audioOnly = false, bool managed = false)
         {
@@ -343,6 +368,34 @@ namespace VideoMonitor
         internal override bool CommentsOn => comments;
         internal override string Title => title;
 
+        // シークバー：位置はブラウザから約0.5秒ごとに届くので、その間は経過時間で補う
+        internal override float Position
+        {
+            get
+            {
+                float t = posT + (playing ? Time.unscaledTime - posAt : 0f);
+                return posD > 0f ? Mathf.Min(t, posD) : t;
+            }
+        }
+        internal override float Duration => posD;
+        internal override bool CanSeek => posD > 0.5f && !ad && !Ended && !Failed;
+        internal override bool IsLive => everPlayed && posD <= 0f;
+        internal override void Seek(float sec)
+        {
+            if (!CanSeek) return;
+            sec = Mathf.Clamp(sec, 0f, posD - 0.5f);
+            BrowserHost.Seek(id, sec);
+            posT = sec;
+            posAt = Time.unscaledTime;
+        }
+
+        private void SetPos(float t, float d)
+        {
+            posT = t;
+            posD = d > 0f ? d : 0f;
+            posAt = Time.unscaledTime;
+        }
+
         internal override void Start()
         {
             BrowserHost.OnMessage += OnMessage;
@@ -366,6 +419,11 @@ namespace VideoMonitor
                     playing = msg.playing;
                     if (msg.playing) everPlayed = true;
                     if (!string.IsNullOrEmpty(msg.title)) title = msg.title;
+                    ad = msg.ad;
+                    SetPos(msg.t, msg.d);
+                    break;
+                case "time":
+                    SetPos(msg.t, msg.d);
                     break;
                 case "ended":
                     Plugin.Log.LogInfo($"[{Key}] finished (loops done)");

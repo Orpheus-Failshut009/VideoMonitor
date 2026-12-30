@@ -22,7 +22,7 @@ namespace VideoMonitor
     {
         public const string GUID = "madisland.videomonitor";
         public const string NAME = "Video Monitor";
-        public const string VERSION = "0.20.0";
+        public const string VERSION = "0.21.0";
 
         // ゲーム本体の propActProgress と被らない独自の値
         internal const int PANEL_STATE = 9137;
@@ -1086,6 +1086,18 @@ namespace VideoMonitor
         }
 
         internal void SkipAd() { if (session != null) session.SkipAd(); }
+
+        // ---- シークバー ----
+        internal float SeekPosition => session != null ? session.Position : 0f;
+        internal float SeekDuration => session != null ? session.Duration : 0f;
+        internal bool CanSeek => session != null && session.CanSeek;
+        internal bool IsLive => session != null && session.IsLive;
+        internal void SeekTo(float sec)
+        {
+            if (session == null || !session.CanSeek) return;
+            Plugin.Log.LogInfo($"[{session.Key}] seek to {sec:0.0}s / {session.Duration:0.0}s");
+            session.Seek(sec);
+        }
         internal void ToggleComments() { if (session != null) session.ToggleComments(); }
 
         // ---------- プレイリスト（音楽機器） ----------
@@ -1372,6 +1384,8 @@ namespace VideoMonitor
     {
         private static VideoScreen current;
         private static PhotoFrame currentFrame;
+        /// <summary>メニューを開いているモニター・音楽機器（シークバー用）。額縁のときは null</summary>
+        internal static VideoScreen OpenScreen => current;
 
         // モニターを調べたときのメニューを独自のものに差し替える
         [HarmonyPrefix]
@@ -1495,6 +1509,7 @@ namespace VideoMonitor
 
         private static void RestoreButtons()
         {
+            SeekBarUI.Hide(); // ほかの家具のメニューでは、シークバーを出さない
             if (savedClicks.Count == 0) return;
             foreach (var kv in savedClicks)
                 if (kv.Key != null) kv.Key.onClick = kv.Value;
@@ -1635,6 +1650,9 @@ namespace VideoMonitor
 
             string[] labels = list.ToArray();
             EnsureButtonCount(ui, labels.Length);
+            // モニター・音楽機器のメニューの下にシークバーを出す（額縁では出さない）
+            if (current != null) SeekBarUI.Show(ui);
+            else SeekBarUI.Hide();
             RewireButtons(ui);
             for (int i = 0; i < ui.propActionText.Length; i++)
             {
